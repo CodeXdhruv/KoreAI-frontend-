@@ -22,7 +22,7 @@ interface FireEffectProps {
 export function FireEffect({ position, intensity }: FireEffectProps) {
   const particlesRef = useRef<THREE.Points>(null);
   const materialRef = useRef<THREE.PointsMaterial>(null);
-  
+
   // Particle count based on intensity
   const particleCount = useMemo(() => {
     switch (intensity) {
@@ -31,42 +31,42 @@ export function FireEffect({ position, intensity }: FireEffectProps) {
       case 'large': return 80;
     }
   }, [intensity]);
-  
+
   // Generate particle positions
   const { positions, velocities } = useMemo(() => {
     const pos = new Float32Array(particleCount * 3);
     const vel = new Float32Array(particleCount * 3);
-    
+
     for (let i = 0; i < particleCount; i++) {
       const i3 = i * 3;
       // Start at base of fire
       pos[i3] = (Math.random() - 0.5) * 0.3;
       pos[i3 + 1] = Math.random() * 0.2;
       pos[i3 + 2] = (Math.random() - 0.5) * 0.3;
-      
+
       // Upward velocity with some randomness
       vel[i3] = (Math.random() - 0.5) * 0.02;
       vel[i3 + 1] = 0.02 + Math.random() * 0.03;
       vel[i3 + 2] = (Math.random() - 0.5) * 0.02;
     }
-    
+
     return { positions: pos, velocities: vel };
   }, [particleCount]);
-  
+
   // Animate particles
   useFrame((state) => {
     if (!particlesRef.current) return;
-    
+
     const positionArray = particlesRef.current.geometry.attributes.position.array as Float32Array;
-    
+
     for (let i = 0; i < particleCount; i++) {
       const i3 = i * 3;
-      
+
       // Update positions
       positionArray[i3] += velocities[i3];
       positionArray[i3 + 1] += velocities[i3 + 1];
       positionArray[i3 + 2] += velocities[i3 + 2];
-      
+
       // Reset when particle goes too high
       if (positionArray[i3 + 1] > 1.5) {
         positionArray[i3] = (Math.random() - 0.5) * 0.3;
@@ -74,18 +74,18 @@ export function FireEffect({ position, intensity }: FireEffectProps) {
         positionArray[i3 + 2] = (Math.random() - 0.5) * 0.3;
       }
     }
-    
+
     particlesRef.current.geometry.attributes.position.needsUpdate = true;
-    
+
     // Flicker effect
     if (materialRef.current) {
       materialRef.current.opacity = 0.6 + Math.sin(state.clock.elapsedTime * 10) * 0.2;
     }
   });
-  
+
   // Size based on intensity
   const size = intensity === 'small' ? 0.08 : intensity === 'medium' ? 0.12 : 0.16;
-  
+
   return (
     <group position={position}>
       {/* Fire particles */}
@@ -96,6 +96,7 @@ export function FireEffect({ position, intensity }: FireEffectProps) {
             count={particleCount}
             array={positions}
             itemSize={3}
+            args={[positions, 3]}
           />
         </bufferGeometry>
         <pointsMaterial
@@ -109,7 +110,7 @@ export function FireEffect({ position, intensity }: FireEffectProps) {
           blending={THREE.AdditiveBlending}
         />
       </points>
-      
+
       {/* Fire glow light */}
       <pointLight
         color="#FF4500"
@@ -130,47 +131,47 @@ interface SmokeEffectProps {
  */
 export function SmokeEffect({ position }: SmokeEffectProps) {
   const particlesRef = useRef<THREE.Points>(null);
-  
+
   const particleCount = 15;
-  
+
   // Generate particle positions
   const positions = useMemo(() => {
     const pos = new Float32Array(particleCount * 3);
-    
+
     for (let i = 0; i < particleCount; i++) {
       const i3 = i * 3;
       pos[i3] = (Math.random() - 0.5) * 0.2;
       pos[i3 + 1] = Math.random() * 0.5;
       pos[i3 + 2] = (Math.random() - 0.5) * 0.2;
     }
-    
+
     return pos;
   }, []);
-  
+
   // Gentle floating animation
   useFrame((state) => {
     if (!particlesRef.current) return;
-    
+
     const positionArray = particlesRef.current.geometry.attributes.position.array as Float32Array;
-    
+
     for (let i = 0; i < particleCount; i++) {
       const i3 = i * 3;
-      
+
       // Slow rise
       positionArray[i3 + 1] += 0.005;
-      
+
       // Slight horizontal drift
       positionArray[i3] += Math.sin(state.clock.elapsedTime + i) * 0.001;
-      
+
       // Reset when too high
       if (positionArray[i3 + 1] > 1) {
         positionArray[i3 + 1] = 0;
       }
     }
-    
+
     particlesRef.current.geometry.attributes.position.needsUpdate = true;
   });
-  
+
   return (
     <points ref={particlesRef} position={position}>
       <bufferGeometry>
@@ -179,6 +180,7 @@ export function SmokeEffect({ position }: SmokeEffectProps) {
           count={particleCount}
           array={positions}
           itemSize={3}
+          args={[positions, 3]}
         />
       </bufferGeometry>
       <pointsMaterial
@@ -204,27 +206,27 @@ interface LevelUpGlowProps {
 export function LevelUpGlow({ position, isActive }: LevelUpGlowProps) {
   const ringRef = useRef<THREE.Mesh>(null);
   const pulseRef = useRef(0);
-  
+
   useFrame((state, delta) => {
     if (!ringRef.current || !isActive) return;
-    
+
     pulseRef.current += delta * 3;
-    
+
     // Expand and fade
     const scale = 1 + pulseRef.current * 0.5;
     ringRef.current.scale.set(scale, scale, 1);
-    
+
     const material = ringRef.current.material as THREE.MeshBasicMaterial;
     material.opacity = Math.max(0, 1 - pulseRef.current * 0.3);
-    
+
     // Reset after animation
     if (pulseRef.current > 3) {
       pulseRef.current = 0;
     }
   });
-  
+
   if (!isActive) return null;
-  
+
   return (
     <mesh ref={ringRef} position={position} rotation={[-Math.PI / 2, 0, 0]}>
       <ringGeometry args={[0.8, 1, 32]} />
@@ -254,7 +256,7 @@ export function DecayEffectWrapper({ visualState, buildingPosition, buildingHeig
     buildingPosition[1] + buildingHeight + 0.3,
     buildingPosition[2],
   ];
-  
+
   switch (visualState) {
     case 'smoke':
       return <SmokeEffect position={effectPosition} />;
