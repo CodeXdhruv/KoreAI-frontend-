@@ -1,65 +1,138 @@
-import Image from "next/image";
+/**
+ * HabitCity - Main Page
+ * 
+ * The living isometric city that adapts to your habits.
+ * Requires authentication to access.
+ */
+'use client';
 
-export default function Home() {
+import dynamic from 'next/dynamic';
+import { useEffect } from 'react';
+import { useWarmup } from '@/hooks/useWarmup';
+import { useAuth } from '@/contexts/AuthContext';
+import { useBuildingStore } from '@/stores/buildingStore';
+import { PixelHUD } from '@/components/ui/PixelHUD';
+import { HabitButtons } from '@/components/ui/HabitButtons';
+import { LoginPage } from '@/components/auth/LoginPage';
+
+// Dynamic import for Three.js (no SSR)
+const CityScene = dynamic(
+  () => import('@/components/canvas/CityScene').then(mod => mod.CityScene),
+  { ssr: false }
+);
+
+// Loading screen component
+function LoadingScreen() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div 
+      className="w-screen h-screen flex items-center justify-center"
+      style={{
+        background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+      }}
+    >
+      <div className="text-center">
+        <div className="font-mono text-4xl text-white mb-4 animate-pulse">
+          🏰
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        <p className="font-mono text-white/60">
+          Loading HabitCity...
+        </p>
+      </div>
     </div>
   );
+}
+
+// Main city UI component
+function CityUI() {
+  const { isBackendReady, modelLoaded } = useWarmup();
+  const { logout, userInfo } = useAuth();
+  const { loadCityState, isInitialized } = useBuildingStore();
+  
+  // Load city state on mount
+  useEffect(() => {
+    if (!isInitialized) {
+      loadCityState();
+    }
+  }, [isInitialized, loadCityState]);
+  
+  useEffect(() => {
+    // Log backend status
+    if (isBackendReady) {
+      console.log('🏰 HabitCity backend connected', { modelLoaded });
+    }
+  }, [isBackendReady, modelLoaded]);
+  
+  return (
+    <main className="relative w-screen h-screen overflow-hidden scanlines">
+      {/* Three.js City */}
+      <div className="canvas-container">
+        <CityScene />
+      </div>
+      
+      {/* UI Overlay */}
+      <PixelHUD />
+      <HabitButtons />
+      
+      {/* Header */}
+      <div className="absolute top-4 right-4 z-10 text-right">
+        <h1 className="font-mono text-2xl font-bold text-white glow-text">
+          🏰 HabitCity
+        </h1>
+        <p className="font-mono text-xs text-white/60">
+          Your habits shape your city
+        </p>
+        
+        {/* User info */}
+        {userInfo && (
+          <div className="mt-2 bg-black/40 backdrop-blur-sm rounded px-3 py-1 inline-block">
+            <span className="font-mono text-xs text-white/80">
+              {userInfo.displayName || userInfo.email}
+            </span>
+            <button
+              onClick={logout}
+              className="ml-3 font-mono text-xs text-red-400 hover:text-red-300 transition-colors"
+            >
+              Logout
+            </button>
+          </div>
+        )}
+        
+        {/* Backend status indicator */}
+        <div className="mt-2 flex items-center justify-end gap-2">
+          <div 
+            className={`w-2 h-2 rounded-full ${
+              isBackendReady ? 'bg-green-500' : 'bg-yellow-500 animate-pulse'
+            }`}
+          />
+          <span className="font-mono text-xs text-white/40">
+            {isBackendReady ? 'AI Ready' : 'Connecting...'}
+          </span>
+        </div>
+      </div>
+      
+      {/* Instructions */}
+      <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-10 text-center">
+        <p className="font-mono text-xs text-white/40">
+          Complete habits to see your city transform ✨
+        </p>
+      </div>
+    </main>
+  );
+}
+
+export default function HomePage() {
+  const { isAuthenticated, isLoading } = useAuth();
+  
+  // Show loading screen while checking auth
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
+  
+  // Show login page if not authenticated
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
+  
+  // Show city if authenticated
+  return <CityUI />;
 }
