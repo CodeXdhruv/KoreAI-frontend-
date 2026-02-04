@@ -111,7 +111,7 @@ function CityUI() {
       </div>
       
       {/* Instructions */}
-      <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-10 text-center">
+      <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-10 text-center hidden sm:block">
         <p className="font-mono text-xs text-white/40">
           Complete habits to see your city transform ✨
         </p>

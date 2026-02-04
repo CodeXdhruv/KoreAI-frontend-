@@ -72,12 +72,12 @@ export function HabitButtons() {
   ];
   
   return (
-    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
-      <div className="bg-black/60 backdrop-blur-sm rounded-lg p-4 border-2 border-white/20">
-        <h2 className="font-mono text-white text-xs text-center mb-3 opacity-60">
+    <div className="absolute bottom-4 left-0 right-0 z-10 px-4 flex justify-center w-full">
+      <div className="bg-black/60 backdrop-blur-sm rounded-lg p-3 border-2 border-white/20 w-full max-w-md max-h-[40vh] overflow-y-auto scrollbar-hide">
+        <h2 className="font-mono text-white text-xs text-center mb-2 opacity-60 sticky top-0 bg-black/40 backdrop-blur-md py-1 z-20 rounded">
           TAP TO COMPLETE HABIT
         </h2>
-        <div className="flex flex-wrap gap-3 justify-center">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2 justify-center">
           {habits.map((habit) => (
             <HabitButton key={habit.habit} {...habit} />
           ))}
